@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小白学财经 - 量比知识科普</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #f0f4f8;
+            font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+            padding: 20px;
+            min-height: 100vh;
+            color: #1a202c;
+        }
+
+        .comic-container {
+            max-width: 760px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 50, 120, 0.15);
+        }
+
+        /* ====== 顶部标题区 ====== */
+        .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #3b82f6 100%);
+            padding: 35px 30px 30px;
+            text-align: center;
+            color: white;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            opacity: 0.4;
+        }
+
+        .header-content { position: relative; z-index: 1; }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .header .subtitle {
+            font-size: 16px;
+            opacity: 0.95;
+            font-weight: 300;
+            margin-bottom: 4px;
+        }
+
+        .header .tag {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        /* ====== 角色区 ====== */
+        .characters-bar {
+            background: linear-gradient(to right, #dbeafe, #eff6ff, #dbeafe);
+            padding: 20px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-bottom: 2px dashed #93c5fd;
+        }
+
+        .char-intro {
+            text-align: center;
+        }
+
+        .char-intro .avatar {
+            width: 70px;
+            height: 70px;
+            margin: 0 auto 8px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .char-intro .name {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e3a8a;
+        }
+
+        .char-intro .role {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        .vs {
+            font-size: 24px;
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        /* ====== 章节通用 ====== */
+        .section {
+            padding: 30px 25px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .section:last-child { border-bottom: none; }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .section-number {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 3px 8px rgba(37, 99, 235, 0.3);
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1e3a8a;
+        }
+
+        /* ====== 对话气泡 ====== */
+        .dialogue-block {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            align-items: flex-start;
+        }
+
+        .dialogue-block.reverse {
+            flex-direction: row-reverse;
+        }
+
+        .dialogue-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .bubble {
+            flex: 1;
+            background: #f3f4f6;
+            border-radius: 14px;
+            padding: 14px 16px;
+            position: relative;
+            border: 1px solid #e5e7eb;
+        }
+
+        .dialogue-block:not(.reverse) .bubble {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-color: #f59e0b;
+        }
+
+        .dialogue-block.reverse .bubble {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            border-color: #3b82f6;
+        }
+
+        .bubble-label {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+        }
+
+        .dialogue-block:not(.reverse) .bubble-label {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .dialogue-block.reverse .bubble-label {
+            background: #2563eb;
+            color: white;
+        }
+
+        .bubble-text {
+            font-size: 15px;
+            line-height: 1.65;
+            color: #1f2937;
+        }
+
+        /* ====== 概念框 ====== */
+        .concept-box {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border-left: 4px solid #2563eb;
+            padding: 18px 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .concept-box .title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e40af;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .concept-box .content {
+            font-size: 15px;
+            line-height: 1.7;
+            color: #1f2937;
+        }
+
+        /* ====== 公式框 ====== */
+        .formula-box {
+            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+            color: white;
+            padding: 24px;
+            border-radius: 12px;
+            text-align: center;
+            margin: 20px 0;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .formula-box::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .formula-box .label {
+            font-size: 13px;
+            opacity: 0.85;
+            margin-bottom: 8px;
+            position: relative;
+        }
+
+        .formula-box .formula {
+            font-size: 22px;
+            font-weight: 700;
+            margin: 10px 0;
+            position: relative;
+            font-family: 'Georgia', serif;
+        }
+
+        .formula-box .note {
+            font-size: 13px;
+            opacity: 0.9;
+            margin-top: 8px;
+            position: relative;
+        }
+
+        /* ====== 数据表格 ====== */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 14px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .data-table thead {
+            background: linear-gradient(135deg, #1e3a8a, #2563eb);
+            color: white;
+        }
+
+        .data-table th {
+            padding: 12px 10px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .data-table td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #e5e7eb;
+            color: #374151;
+        }
+
+        .data-table tbody tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        .data-table tbody tr:hover {
+            background: #eff6ff;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-hot { background: #fee2e2; color: #dc2626; }
+        .badge-warm { background: #fef3c7; color: #d97706; }
+        .badge-cool { background: #dbeafe; color: #2563eb; }
+        .badge-cold { background: #e5e7eb; color: #6b7280; }
+
+        /* ====== 柱状图（纯CSS） ====== */
+        .bar-chart {
+            background: #f9fafb;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .bar-chart .chart-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1e3a8a;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .bar-label {
+            width: 80px;
+            font-size: 12px;
+            color: #4b5563;
+            text-align: right;
+        }
+
+        .bar-container {
+            flex: 1;
+            background: #e5e7eb;
+            border-radius: 4px;
+            height: 22px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 8px;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .bar-fill.cold { background: linear-gradient(90deg, #6b7280, #9ca3af); }
+        .bar-fill.cool { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+        .bar-fill.warm { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .bar-fill.hot { background: linear-gradient(90deg, #dc2626, #f87171); }
+
+        /* ====== 决策流程图 ====== */
+        .flow-diagram {
+            background: #f9fafb;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #2563eb;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .flow-step.alt { border-left-color: #f59e0b; }
+        .flow-step.warn { border-left-color: #dc2626; }
+
+        .flow-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .flow-icon.blue { background: #dbeafe; color: #2563eb; }
+        .flow-icon.orange { background: #fef3c7; color: #f59e0b; }
+        .flow-icon.red { background: #fee2e2; color: #dc2626; }
+
+        .flow-text {
+            flex: 1;
+            font-size: 14px;
+            color: #1f2937;
+        }
+
+        .flow-arrow {
+            text-align: center;
+            color: #9ca3af;
+            font-size: 18px;
+            margin: -4px 0;
+        }
+
+        /* ====== 小白提示框 ====== */
+        .tip-box {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border: 2px dashed #f59e0b;
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin: 20px 0;
+        }
+
+        .tip-box .tip-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #92400e;
+            margin-bottom: 8px;
+        }
+
+        .tip-box .tip-content {
+            font-size: 14px;
+            line-height: 1.7;
+            color: #78350f;
+        }
+
+        /* ====== 风险提示 ====== */
+        .risk-box {
+            background: #fef2f2;
+            border-left: 4px solid #dc2626;
+            padding: 18px 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .risk-box .title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #dc2626;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .risk-box ul {
+            padding-left: 20px;
+            font-size: 13px;
+            line-height: 1.8;
+            color: #7f1d1d;
+        }
+
+        /* ====== 速记口诀 ====== */
+        .summary-box {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .summary-box .title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            opacity: 0.95;
+        }
+
+        .summary-box .line {
+            font-size: 17px;
+            line-height: 2;
+            font-weight: 500;
+        }
+
+        /* ====== 底部 ====== */
+        .footer {
+            background: #1f2937;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .footer .brand {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .footer .disclaimer {
+            font-size: 12px;
+            opacity: 0.7;
+            line-height: 1.6;
+            margin-top: 10px;
+        }
+
+        .footer .footer-icons {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .footer .footer-icons div {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 26px; }
+            .section { padding: 25px 18px; }
+            .bubble-text { font-size: 14px; }
+            .formula-box .formula { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- SVG角色定义：所有头像引用同一份symbol，保证100%一致 -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <!-- Q版唐僧（完整版，全文统一引用） -->
+            <symbol id="tang-seng" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="58" fill="#fef9c3" stroke="#f59e0b" stroke-width="2"/>
+                <path d="M 25 35 Q 60 12, 95 35 L 95 48 L 25 48 Z" fill="#fbbf24"/>
+                <path d="M 25 35 Q 60 12, 95 35" stroke="#92400e" stroke-width="1.5" fill="none"/>
+                <rect x="20" y="42" width="80" height="6" fill="#f59e0b"/>
+                <circle cx="60" cy="62" r="32" fill="#fef3c7" stroke="#92400e" stroke-width="2"/>
+                <circle cx="50" cy="48" r="2" fill="#92400e"/>
+                <circle cx="60" cy="46" r="2" fill="#92400e"/>
+                <circle cx="70" cy="48" r="2" fill="#92400e"/>
+                <ellipse cx="28" cy="65" rx="5" ry="9" fill="#fef3c7" stroke="#92400e" stroke-width="1.5"/>
+                <ellipse cx="92" cy="65" rx="5" ry="9" fill="#fef3c7" stroke="#92400e" stroke-width="1.5"/>
+                <path d="M 42 60 Q 48 56, 54 60" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                <path d="M 66 60 Q 72 56, 78 60" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                <path d="M 44 67 Q 48 69, 52 67" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                <path d="M 68 67 Q 72 69, 76 67" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                <circle cx="48" cy="67" r="1.5" fill="#1f2937"/>
+                <circle cx="72" cy="67" r="1.5" fill="#1f2937"/>
+                <path d="M 60 72 L 57 78 L 63 78 Z" fill="#fde68a" stroke="#92400e" stroke-width="1"/>
+                <path d="M 52 84 Q 60 88, 68 84" stroke="#92400e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </symbol>
+        </defs>
+    </svg>
+
+    <div class="comic-container">
+
+        <!-- ========== 顶部标题 ========== -->
+        <div class="header">
+            <div class="header-content">
+                <h1>📊 小白学财经</h1>
+                <div class="subtitle">金融指标科普漫画 · 第一期：量比</div>
+                <div class="tag">🎓 小白取经记 · 跟着师傅学投资</div>
+            </div>
+        </div>
+
+        <!-- ========== 角色介绍 ========== -->
+        <div class="characters-bar">
+            <div class="char-intro">
+                <div class="avatar">
+                    <svg viewBox="0 0 120 120" width="100%" height="100%">
+                        <circle cx="60" cy="60" r="58" fill="#fce7f3" stroke="#ec4899" stroke-width="2"/>
+                        <path d="M 25 38 Q 60 15, 95 38 L 95 50 L 25 50 Z" fill="#1f2937"/>
+                        <ellipse cx="60" cy="38" rx="38" ry="6" fill="#374151"/>
+                        <circle cx="60" cy="68" r="32" fill="#fbcfe8"/>
+                        <ellipse cx="30" cy="58" rx="9" ry="14" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"/>
+                        <ellipse cx="90" cy="58" rx="9" ry="14" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"/>
+                        <path d="M 42 58 Q 47 55, 52 58" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <path d="M 68 58 Q 73 55, 78 58" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <circle cx="47" cy="65" r="3.5" fill="#1f2937"/>
+                        <circle cx="73" cy="65" r="3.5" fill="#1f2937"/>
+                        <circle cx="48" cy="64" r="1.2" fill="white"/>
+                        <circle cx="74" cy="64" r="1.2" fill="white"/>
+                        <circle cx="40" cy="78" r="5" fill="#fda4af" opacity="0.7"/>
+                        <circle cx="80" cy="78" r="5" fill="#fda4af" opacity="0.7"/>
+                        <ellipse cx="60" cy="80" rx="11" ry="8" fill="#f472b6"/>
+                        <ellipse cx="56" cy="80" rx="2" ry="3" fill="#1f2937"/>
+                        <ellipse cx="64" cy="80" rx="2" ry="3" fill="#1f2937"/>
+                        <path d="M 50 90 Q 60 98, 70 90" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="name">小白 🐷</div>
+                <div class="role">投资新手 · 爱问问题</div>
+            </div>
+            <div class="vs">VS</div>
+            <div class="char-intro">
+                <div class="avatar">
+                    <svg viewBox="0 0 120 120" width="100%" height="100%"><use href="#tang-seng"/></svg>
+                </div>
+                <div class="name">师傅 🙏</div>
+                <div class="role">资深股民 · 佛系导师</div>
+            </div>
+        </div>
+
+        <!-- ========== 章节一 ========== -->
+        <div class="section">
+            <div class="section-header">
+                <div class="section-number">1</div>
+                <div class="section-title">什么是量比？</div>
+            </div>
+
+            <div class="dialogue-block">
+                <div class="dialogue-avatar">
+                    <svg viewBox="0 0 120 120" width="100%" height="100%">
+                        <circle cx="60" cy="60" r="58" fill="#fce7f3" stroke="#ec4899" stroke-width="2"/>
+                        <path d="M 25 38 Q 60 15, 95 38 L 95 50 L 25 50 Z" fill="#1f2937"/>
+                        <ellipse cx="60" cy="38" rx="38" ry="6" fill="#374151"/>
+                        <circle cx="60" cy="68" r="32" fill="#fbcfe8"/>
+                        <ellipse cx="30" cy="58" rx="9" ry="14" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"/>
+                        <ellipse cx="90" cy="58" rx="9" ry="14" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"/>
+                        <circle cx="47" cy="65" r="3.5" fill="#1f2937"/>
+                        <circle cx="73" cy="65" r="3.5" fill="#1f2937"/>
+                        <ellipse cx="60" cy="80" rx="11" ry="8" fill="#f472b6"/>
+                        <ellipse cx="56" cy="80" rx="2" ry="3" fill="#1f2937"/>
+                        <ellipse cx="64" cy="80" rx="2" ry="3" fill="#1f2937"/>
+                        <path d="M 50 90 Q 60 98, 70 90" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="bubble">
+                    <span class="bubble-label">小白提问 🐷</span>
+                    <div class="bubble-text">
+                        师傅~ 俺老猪看股票软件，首页就有"量比"这俩字，但一直搞不懂这到底是个啥玩意儿？
+                    </div>
+                </div>
+            </div>
+
+            <div class="dialogue-block reverse">
+                <div class="dialogue-avatar">
+                    <svg viewBox="0 0 120 120" width="100%" height="100%"><use href="#tang-seng"/></svg>
+                </div>
+                <div class="bubble">
+                    <span class="bubble-label">师傅解答 🙏</span>
+                    <div class="bubble-text">
+                        阿弥陀佛~ 悟能莫急，量比说白了就是<span style="background:#fde68a;padding:2px 6px;border-radius:4px;font-weight:700;">"现在成交量"与"过去平均成交量"的比值</span>。它衡量的是股票当下的成交热度！
+                    </div>
+                </div>
+            </div>
+
+            <div class="concept-box">
+                <div class="title">💡 一句话理解</div>
+                <div class="content">
+                    量比 = <strong>现在有多热闹 ÷ 平时有多热闹</strong><br>
+                    就像你今天吃了 3 碗饭，平时只吃 1 碗——你的"饭量比"就是 3！🍚
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 章节二 ========== -->
+        <div class="section">
+            <div class="section-header">
+                <div class="section-number">2</div>
+                <div class="section-title">量比怎么算？</div>
+            </div>
+
+            <div class="formula-box">
+                <div class="label">量比计算公式</div>
+                <div class="formula">量比 ＝ 现成交总手 ÷ 过去5日同时段平均成交量</div>
+                <div class="note">💡 系统每分钟自动计算一次，实时更新</div>
+            </div>
+
+            <div class="dialogue-block">
+                <div class="dialogue-avatar">
+                    <svg viewBox="0 0 120 120" width="100%" height="100%">
+                        <circle cx="60" cy="60" r="58" fill="#fce7f3" stroke="#ec4899" stroke-width="2"/>
+                        <path d="M 25 38 Q 60 15, 95 38 L 95 50 L 25 50 Z" fill="#1f2937"/>
+                        <circle cx="60" cy="68" r="32" fill="#fbcfe8"/>
+                        <ellipse cx="30" cy="58" rx="9" ry="14" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"/>
+                        <ellipse cx="90" cy="58" rx="9" ry="14" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"/>
+                        <circle cx="47" cy="65" r="3.5" fill="#1f2937"/>
+                        <circle cx="73" cy="65" r="3.5" fill="#1f2937"/>
+                        <ellipse cx="60" cy="80" rx="11" ry="8" fill="#f472b6"/>
+                        <path d="M 50 90 Q 60 98, 70 90" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="bubble">
+                    <span class="bubble-label">小白提问 🐷</span>
+                    <div class="bubble-text">
+                        那俺老猪举个例子：如果量比显示 2，是不是就是现在的成交量是平时的 2 倍？
+                    </div>
+                </div>
+            </div>
+
+            <div class="dialogue-block reverse">
+                <div class="dialogue-avatar">
+                    <svg viewBox="0 0 120 120" width="100%" height="100%"><use href="#tang-seng"/></svg>
+                </div>
+                <div class="bubble">
+                    <span class="bubble-label">师傅解答 🙏</span>
+                    <div class="bubble-text">
+                        善哉善哉！徒儿天资聪颖！正是如此，量比 2 就是当下成交量是过去 5 日同时段的 <strong>2 倍</strong>！
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 章节三 ========== -->
+        <div class="section">
+            <div class="section-header">
+                <div class="section-number">3</div>
+                <div class="section-title">量比怎么读？四个档位</div>
+            </div>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>量比区间</th>
+                        <th>市场含义</th>
+                        <th>情绪温度</th>
+                        <th>建议操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>&lt; 0.5</strong></td>
+                        <td>成交极度萎缩</td>
+                        <td><span class="badge badge-cold">❄️ 冷清</span></td>
+                        <td>观望为主</td>
+                    </tr>
+                    <tr>
+                        <td><strong>0.5 - 1</strong></td>
+                        <td>成交低于平均</td>
+                        <td><span class="badge badge-cool">🌥️ 偏冷</span></td>
+                        <td>谨慎介入</td>
+                    </tr>
+                    <tr>
+                        <td><strong>1 - 2</strong></td>
+                        <td>成交温和放量</td>
+                        <td><span class="badge badge-warm">☀️ 正常</span></td>
+                        <td>可正常参与</td>
+                    </tr>
+                    <tr>
+                        <td><strong>&gt; 2</strong></td>
+                        <td>成交显著放大</td>
+                        <td><span class="badge badge-hot">🔥 火热</span></td>
+                        <td>重点关注</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="bar-chart">
+                <div class="chart-title">📊 量比温度计（不同区间的市场情绪）</div>
+                <div class="bar-row">
+                    <div class="bar-label">&lt; 0.5</div>
+                    <div class="bar-container">
+                        <div class="bar-fill cold" style="width: 25%;">冷清</div>
+                    </div>
+                </div>
+                <div class="bar-row">
+                    <div class="bar-label">0.5-1</div>
+                    <div class="bar-container">
+                        <div class="bar-fill cool" style="width: 50%;">偏冷</div>
+                    </div>
+                </div>
+                <div class="bar-row">
+                    <div class="bar-label">1-2</div>
+                    <div class="bar-container">
+                        <div class="bar-fill warm" style="width: 75%;">温和</div>
+                    </div>
+                </div>
+                <div class="bar-row">
+                    <div class="bar-label">&gt; 2</div>
+                    <div class="bar-container">
+                        <div class="bar-fill hot" style="width: 100%;">火热</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dialogue-block">
+                <div class="dialogue-avatar">
+                    <svg viewBox="0 0 120 120" width="100%" height="100%">
+                        <circle cx="60" cy="60" r="58" fill="#fce7f3" stroke="#ec4899" stroke-width="2"/>
+                        <path d="M 25 38 Q 60 15, 95 38 L 95 50 L 25 50 Z" fill="#1f2937"/>
+                        <circle cx="60" cy="68" r="32" fill="#fbcfe8"/>
+                        <ellipse cx="30" cy="58" rx="9" ry="14" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"/>
+                        <ellipse cx="90" cy="58" rx="9" ry="14" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"/>
+                        <circle cx="47" cy="65" r="3.5" fill="#1f2937"/>
+                        <circle cx="73" cy="65" r="3.5" fill="#1f2937"/>
+                        <ellipse cx="60" cy="80" rx="11" ry="8" fill="#f472b6"/>
+                        <path d="M 50 90 Q 60 98, 70 90" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="bubble">
+                    <span class="bubble-label">小白提问 🐷</span>
+                    <div class="bubble-text">
+                        所以量比越大越好咯？俺老猪要盯量比 10 的那种！
+                    </div>
+                </div>
+            </div>
+
+            <div class="dialogue-block reverse">
+                <div class="dialogue-avatar">
+                    <svg viewBox="0 0 120 120" width="100%" height="100%"><use href="#tang-seng"/></svg>
+                </div>
+                <div class="bubble">
+                    <span class="bubble-label">师傅提醒 🙏</span>
+                    <div class="bubble-text">
+                        不可执念！量比大不等于涨，还可能是<span style="color:#dc2626;font-weight:700;">恐慌抛售</span>！得结合股价方向一起看 ↓
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 章节四 ========== -->
+        <div class="section">
+            <div class="section-header">
+                <div class="section-number">4</div>
+                <div class="section-title">实战应用：三步决策法</div>
+            </div>
+
+            <div class="flow-diagram">
+                <div class="flow-step">
+                    <div class="flow-icon blue">①</div>
+                    <div class="flow-text"><strong>先看量比大小</strong> → 判断当下成交热度</div>
+                </div>
+                <div class="flow-arrow">▼</div>
+                <div class="flow-step">
+                    <div class="flow-icon blue">②</div>
+                    <div class="flow-text"><strong>再看股价方向</strong> → 判断资金意图（进攻还是出逃）</div>
+                </div>
+                <div class="flow-arrow">▼</div>
+                <div class="flow-step alt">
+                    <div class="flow-icon orange">③</div>
+                    <div class="flow-text"><strong>最后看位置高低</strong> → 高位放量警惕，低位放量可关注</div>
+                </div>
+            </div>
+
+            <div class="dialogue-block">
+                <div class="dialogue-avatar">
+                    <svg viewBox="0 0 120 120" width="100%" height="100%">
+                        <circle cx="60" cy="60" r="58" fill="#fce7f3" stroke="#ec4899" stroke-width="2"/>
+                        <path d="M 25 38 Q 60 15, 95 38 L 95 50 L 25 50 Z" fill="#1f2937"/>
+                        <circle cx="60" cy="68" r="32" fill="#fbcfe8"/>
+                        <ellipse cx="30" cy="58" rx="9" ry="14" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"/>
+                        <ellipse cx="90" cy="58" rx="9" ry="14" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"/>
+                        <circle cx="47" cy="65" r="3.5" fill="#1f2937"/>
+                        <circle cx="73" cy="65" r="3.5" fill="#1f2937"/>
+                        <ellipse cx="60" cy="80" rx="11" ry="8" fill="#f472b6"/>
+                        <path d="M 50 90 Q 60 98, 70 90" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="bubble">
+                    <span class="bubble-label">小白提问 🐷</span>
+                    <div class="bubble-text">
+                        那啥情况能买，啥情况得跑？师傅给俺举俩例子呗！
+                    </div>
+                </div>
+            </div>
+
+            <div class="dialogue-block reverse">
+                <div class="dialogue-avatar">
+                    <svg viewBox="0 0 120 120" width="100%" height="100%"><use href="#tang-seng"/></svg>
+                </div>
+                <div class="bubble">
+                    <span class="bubble-label">师傅解答 🙏</span>
+                    <div class="bubble-text">
+                        善哉！记好下面三句口诀 ↓
+                    </div>
+                </div>
+            </div>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>量比</th>
+                        <th>股价</th>
+                        <th>含义</th>
+                        <th>操作建议</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>&gt; 2</strong></td>
+                        <td>📈 上涨</td>
+                        <td>资金进场</td>
+                        <td><span style="color:#059669;font-weight:700;">关注</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>&gt; 2</strong></td>
+                        <td>📉 下跌</td>
+                        <td>恐慌抛售</td>
+                        <td><span style="color:#dc2626;font-weight:700;">回避</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>&lt; 0.5</strong></td>
+                        <td>任何</td>
+                        <td>无人问津</td>
+                        <td><span style="color:#6b7280;font-weight:700;">观望</span></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="tip-box">
+                <div class="tip-header">🐷 小白笔记</div>
+                <div class="tip-content">
+                    师傅金句：<strong>"量是价的先行指标"</strong> —— 没有量的配合，股价涨跌都不可持续。所以看股价之前，先看一眼量比，就像吃饭前先闻闻味儿！
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 章节五 ========== -->
+        <div class="section">
+            <div class="section-header">
+                <div class="section-number">5</div>
+                <div class="section-title">量比速记口诀 & 风险提示</div>
+            </div>
+
+            <div class="summary-box">
+                <div class="title">📝 量比速记口诀</div>
+                <div class="line">
+                    量比大于一，成交很活跃<br>
+                    量比小于一，成交很冷清<br>
+                    量比冲上天，要么涨要么跌<br>
+                    结合价格看，才能不翻车 🚗💨
+                </div>
+            </div>
+
+            <div class="risk-box">
+                <div class="title">⚠️ 风险提示</div>
+                <ul>
+                    <li>量比只是<strong>辅助指标</strong>，不能单独作为买卖依据</li>
+                    <li>需结合股价位置、K线形态、均线系统综合判断</li>
+                    <li>开盘前 30 分钟和收盘前 30 分钟量比波动大，注意辨别</li>
+                    <li>小盘股量比易失真，建议结合流通市值看</li>
+                    <li>投资有风险，入市需谨慎 —— 师傅的话要记牢！</li>
+                </ul>
+            </div>
+
+            <div class="dialogue-block">
+                <div class="dialogue-avatar">
+                    <svg viewBox="0 0 120 120" width="100%" height="100%">
+                        <circle cx="60" cy="60" r="58" fill="#fce7f3" stroke="#ec4899" stroke-width="2"/>
+                        <path d="M 25 38 Q 60 15, 95 38 L 95 50 L 25 50 Z" fill="#1f2937"/>
+                        <circle cx="60" cy="68" r="32" fill="#fbcfe8"/>
+                        <ellipse cx="30" cy="58" rx="9" ry="14" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"/>
+                        <ellipse cx="90" cy="58" rx="9" ry="14" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"/>
+                        <circle cx="47" cy="65" r="3.5" fill="#1f2937"/>
+                        <circle cx="73" cy="65" r="3.5" fill="#1f2937"/>
+                        <ellipse cx="60" cy="80" rx="11" ry="8" fill="#f472b6"/>
+                        <path d="M 50 90 Q 60 98, 70 90" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="bubble">
+                    <span class="bubble-label">小白感悟 🐷</span>
+                    <div class="bubble-text">
+                        俺老猪今日取经成功！原来一个"量比"里藏着这么多门道~ 谢谢师傅！
+                    </div>
+                </div>
+            </div>
+
+            <div class="dialogue-block reverse">
+                <div class="dialogue-avatar">
+                    <svg viewBox="0 0 120 120" width="100%" height="100%"><use href="#tang-seng"/></svg>
+                </div>
+                <div class="bubble">
+                    <span class="bubble-label">师傅寄语 🙏</span>
+                    <div class="bubble-text">
+                        善哉善哉！取经之路漫漫，唯<strong>理性 + 持续学习</strong>能护你周全。投资如是，人生亦如是。下期再见！
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 底部 ========== -->
+        <div class="footer">
+            <div class="brand">📊 小白学财经 · 第一期：量比</div>
+            <div style="font-size:13px;opacity:0.8;">关注我们，股票市场不迷路</div>
+            <div class="footer-icons">
+                <div>👨‍🏫 通俗易懂</div>
+                <div>📈 实战导向</div>
+                <div>🛡️ 风险可控</div>
+            </div>
+            <div class="disclaimer">
+                ⚠️ 本内容仅供学习交流，不构成任何投资建议<br>
+                投资有风险，决策需谨慎
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
