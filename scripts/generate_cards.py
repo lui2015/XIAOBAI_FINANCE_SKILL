@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-xiaobai_finance_skill · 抖音/平台科普卡片生成器
+xiaobai_finance_skill · 抖音/平台科普卡片生成器（对话漫画版）
 基于漫画内容，输出 5 张竖版精美卡片图（1080×1440，3:4），
+采用师徒对话气泡形式（小白提问 / 师傅解答），生动有趣，
 适用于抖音图文、小红书、视频号等平台发布。
 
 用法：
@@ -92,13 +93,6 @@ def wrap(text, fnt, max_w, d):
     return lines
 
 
-def draw_centered_lines(d, cx, y, lines, fnt, fill, spacing):
-    for ln in lines:
-        w = d.textlength(ln, font=fnt)
-        d.text((cx - w / 2, y), ln, font=fnt, fill=fill)
-        y += spacing
-
-
 def card_shadow(base, box, radius, alpha=38, blur=14):
     """柔和阴影"""
     layer = Image.new("RGBA", base.size, (0, 0, 0, 0))
@@ -177,210 +171,165 @@ def draw_footer(img, page, total):
     d.text((60, fy + 44), "仅供学习交流，不构成投资建议", font=f_d, fill=C["gray"])
 
 
-def make_card(page, total, title_lines, subtitle, content_fn):
+# ================= 对话气泡渲染 =================
+
+AV_R = 50              # 头像半径
+GAP = 20               # 头像与气泡间距
+BUB_PAD_X = 30         # 气泡内左右边距
+BUB_PAD_Y = 18         # 气泡内上下边距
+LINE_H = 42            # 气泡文字行高
+NAME_H = 26            # 名字区高度
+BUB_FONT = 30          # 气泡字号
+BUB_MAX_W = W - 60 - (AV_R * 2 + GAP) - 60 - BUB_PAD_X * 2   # 气泡文字最大宽度
+
+
+def draw_dialogue(img, who, y, text):
+    """画一轮对话气泡，who: 'left'=小白 | 'right'=师傅，返回该轮占用高度"""
+    d = ImageDraw.Draw(img)
+    fnt = font(F_BODY, BUB_FONT)
+
+    if who == "left":      # 小白在左
+        avatar = AVATAR_ZB
+        name = "小白"
+        ring = C["orange"]
+        name_color = C["orange"]
+        ax = 60 + AV_R
+        bx = 60 + AV_R * 2 + GAP
+        bx2 = W - 60
+        bub_bg = C["white"]
+        bub_fg = C["text"]
+        border = (219, 234, 254, 255)
+        tail = "left"
+    else:                  # 师傅在右
+        avatar = AVATAR_TS
+        name = "师傅"
+        ring = C["blue"]
+        name_color = C["blue_deep"]
+        ax = W - 60 - AV_R
+        bx = 60
+        bx2 = W - 60 - AV_R * 2 - GAP
+        bub_bg = C["blue"]
+        bub_fg = C["white"]
+        border = None
+        tail = "right"
+
+    # 文字换行
+    lines = wrap(text, fnt, BUB_MAX_W, d)
+    text_h = LINE_H * len(lines)
+    bubble_h = text_h + BUB_PAD_Y * 2
+
+    # 该轮总高度 = 头像区高度（含名字）与气泡高度的较大者 + 名字区
+    avatar_block_h = AV_R * 2 + NAME_H
+    block_h = max(avatar_block_h, bubble_h)
+
+    # 气泡垂直居中于头像
+    bubble_top = y + (block_h - bubble_h) / 2
+    bubble_cy = bubble_top + bubble_h / 2
+
+    # 阴影 + 气泡
+    card_shadow(img, [bx, bubble_top, bx2, bubble_top + bubble_h], 22, alpha=30, blur=12)
+    d.rounded_rectangle([bx, bubble_top, bx2, bubble_top + bubble_h],
+                        radius=22, fill=bub_bg, outline=border, width=3)
+    # 尾巴
+    ty = bubble_cy
+    if tail == "left":
+        d.polygon([(bx, ty - 14), (bx, ty + 14), (bx - 14, ty)], fill=bub_bg)
+        if border:
+            d.line([(bx, ty - 14), (bx - 14, ty)], fill=border, width=3)
+            d.line([(bx - 14, ty), (bx, ty + 14)], fill=border, width=3)
+    else:
+        d.polygon([(bx2, ty - 14), (bx2, ty + 14), (bx2 + 14, ty)], fill=bub_bg)
+
+    # 气泡文字
+    ty2 = bubble_top + BUB_PAD_Y
+    for ln in lines:
+        d.text((bx + BUB_PAD_X, ty2), ln, font=fnt, fill=bub_fg)
+        ty2 += LINE_H
+
+    # 头像（圆心在 y + AV_R）
+    cy = y + AV_R
+    paste_circle(img, avatar, ax, cy, AV_R, ring=ring)
+
+    # 名字
+    f_name = font(F_BOLD, 24)
+    d.text((ax, y + AV_R * 2 + 10), name, font=f_name, fill=name_color, anchor="ma")
+
+    return block_h + 18   # 每轮之间留 18px 间距
+
+
+def make_card(page, total, title_lines, subtitle, dialogues):
     img = new_canvas()
     draw_header(img, title_lines, subtitle, page, total)
-    content_fn(img)
+    y = 384
+    for who, text in dialogues:
+        y += draw_dialogue(img, who, y, text)
     draw_footer(img, page, total)
     return img.convert("RGB")
 
 
-# ================= 五张卡片内容 =================
-
-def content_1(img):
-    d = ImageDraw.Draw(img)
-    y = 400
-    # 两个角色头像
-    paste_circle(img, AVATAR_ZB, 270, y + 70, 66, ring=C["orange"])
-    paste_circle(img, AVATAR_TS, 810, y + 70, 66, ring=C["blue"])
-    d.text((270, y + 150), "小白", font=font(F_BOLD, 28), fill=C["gray_dark"], anchor="mm")
-    d.text((810, y + 150), "师傅", font=font(F_BOLD, 28), fill=C["gray_dark"], anchor="mm")
-    y += 210
-
-    # 一句话定义卡
-    box = [60, y, W - 60, y + 180]
-    card_shadow(img, box, 24)
-    d.rounded_rectangle(box, radius=24, fill=C["blue"])
-    d.text((W // 2, y + 38), "一句话记住它", font=font(F_BOLD, 26), fill=(219, 234, 254, 235), anchor="mm")
-    f = font(F_BOLD, 40)
-    d.text((W // 2, y + 96), "涨跌通吃 · 能做空 · 能加杠杆", font=f, fill=C["white"], anchor="mm")
-    d.text((W // 2, y + 146), "的私募基金", font=f, fill=C["white"], anchor="mm")
-    y += 210
-
-    # 三个特性
-    feats = [
-        ("私募募集", "不公开卖，门槛高"),
-        ("策略灵活", "可做空、可加杠杆"),
-        ("绝对收益", "牛市熊市都想赚"),
-    ]
-    fx = 60
-    fw = (W - 120 - 40) // 3
-    for t, s in feats:
-        box = [fx, y, fx + fw, y + 168]
-        card_shadow(img, box, 20, alpha=30, blur=10)
-        d.rounded_rectangle(box, radius=20, fill=C["white"])
-        d.rounded_rectangle([fx, y, fx + fw, y + 8], radius=4, fill=C["orange"])
-        d.text((fx + fw // 2, y + 52), t, font=font(F_BOLD, 34), fill=C["blue_deep"], anchor="mm")
-        d.text((fx + fw // 2, y + 116), s, font=font(F_LIGHT, 26), fill=C["gray"], anchor="mm")
-        fx += fw + 20
-    y += 200
-
-    # 类比卡
-    box = [60, y, W - 60, y + 250]
-    card_shadow(img, box, 24)
-    d.rounded_rectangle(box, radius=24, fill=C["blue_paler"])
-    d.text((W // 2, y + 40), "打个比方", font=font(F_BOLD, 28), fill=C["blue_deep"], anchor="mm")
-    f1 = font(F_BOLD, 32)
-    f2 = font(F_LIGHT, 30)
-    d.text((130, y + 100), "普通基金", font=f1, fill=C["gray_dark"])
-    d.text((330, y + 100), "＝ 只会晴天出门（靠涨吃饭）", font=f2, fill=C["gray"])
-    d.text((130, y + 170), "对冲基金", font=f1, fill=C["blue_deep"])
-    d.text((330, y + 170), "＝ 晴雨都卖伞（涨跌通吃）", font=f2, fill=C["gray"])
-
-
-def content_2(img):
-    d = ImageDraw.Draw(img)
-    y = 400
-    # 公式卡
-    box = [60, y, W - 60, y + 170]
-    card_shadow(img, box, 24)
-    d.rounded_rectangle(box, radius=24, fill=C["blue_deep"])
-    d.text((W // 2, y + 40), "对冲（Hedge）核心思路", font=font(F_BOLD, 26), fill=(219, 234, 254, 235), anchor="mm")
-    d.text((W // 2, y + 110), "对冲 ＝ 一边做多 ＋ 一边做空", font=font(F_BOLD, 44), fill=C["white"], anchor="mm")
-    y += 200
-
-    # 卖鞋例子卡
-    box = [60, y, W - 60, y + 300]
-    card_shadow(img, box, 24)
-    d.rounded_rectangle(box, radius=24, fill=C["white"])
-    d.text((W // 2, y + 42), "举个卖鞋的栗子", font=font(F_BOLD, 30), fill=C["blue_deep"], anchor="mm")
-    d.rounded_rectangle([82, y + 90, W - 82, y + 150], radius=18, fill=C["orange_pale"])
-    d.text((W // 2, y + 120), "怕冬天冷 → 囤棉鞋    怕冬天不冷 → 囤凉鞋", font=font(F_LIGHT, 30), fill=C["gray_dark"], anchor="mm")
-    d.text((W // 2, y + 200), "不管天气咋变，总有一边好卖", font=font(F_BOLD, 36), fill=C["blue_deep"], anchor="mm")
-    d.text((W // 2, y + 258), "这就是对冲！", font=font(F_BOLD, 34), fill=C["orange"], anchor="mm")
-    y += 330
-
-    # 股市版
-    box = [60, y, W - 60, y + 210]
-    card_shadow(img, box, 24)
-    d.rounded_rectangle(box, radius=24, fill=C["blue_paler"])
-    d.text((W // 2, y + 40), "落到股市里", font=font(F_BOLD, 30), fill=C["blue_deep"], anchor="mm")
-    f = font(F_LIGHT, 30)
-    d.text((W // 2, y + 92), "做多一只好股票 ＋ 做空一只差股票", font=f, fill=C["gray_dark"], anchor="mm")
-    f2 = font(F_BOLD, 32)
-    d.text((W // 2, y + 150), "不管牛熊，赚的是「相对强弱」", font=f2, fill=C["blue"], anchor="mm")
-
-
-def content_3(img):
-    d = ImageDraw.Draw(img)
-    y = 400
-    box = [60, y, W - 60, y + 600]
-    card_shadow(img, box, 24)
-    d.rounded_rectangle(box, radius=24, fill=C["white"])
-    # 表头
-    d.rounded_rectangle([80, y + 26, W - 80, y + 92], radius=14, fill=C["blue"])
-    d.text((W // 2, y + 59), "对比项", font=font(F_BOLD, 28), fill=C["white"], anchor="mm")
-    d.text((W // 2 - 270, y + 59), "公募基金", font=font(F_BOLD, 28), fill=(219, 234, 254, 255), anchor="mm")
-    d.text((W // 2 + 270, y + 59), "对冲基金", font=font(F_BOLD, 28), fill=C["white"], anchor="mm")
-    rows = [
-        ("募集方式", "公开，谁都能买", "私募，悄悄卖"),
-        ("投资门槛", "10 元起步", "100 万起"),
-        ("能做空吗", "基本不能", "能，还能加杠杆"),
-        ("收费", "低管理费", "2%管理费+20%提成"),
-        ("监管", "严", "相对松"),
-    ]
-    ry = y + 92
-    rh = (600 - 92 - 20) // 5
-    for i, (a, b, c) in enumerate(rows):
-        if i % 2 == 0:
-            d.rounded_rectangle([80, ry, W - 80, ry + rh], radius=12, fill=C["blue_paler"])
-        d.text((W // 2, ry + rh // 2), a, font=font(F_BOLD, 28), fill=C["blue_deep"], anchor="mm")
-        d.text((W // 2 - 270, ry + rh // 2), b, font=font(F_LIGHT, 28), fill=C["gray_dark"], anchor="mm")
-        cc = C["red"] if i in (1, 2, 3) else C["gray_dark"]
-        d.text((W // 2 + 270, ry + rh // 2), c, font=font(F_BOLD, 28), fill=cc, anchor="mm")
-        ry += rh
-    # 底部提示
-    y += 640
-    box = [60, y, W - 60, y + 120]
-    card_shadow(img, box, 20, alpha=30, blur=10)
-    d.rounded_rectangle(box, radius=20, fill=C["orange_pale"])
-    d.text((W // 2, y + 60), "门槛「合格投资者」：有钱且懂行，散户基本碰不到", font=font(F_LIGHT, 28), fill=C["gray_dark"], anchor="mm")
-
-
-def content_4(img):
-    d = ImageDraw.Draw(img)
-    y = 400
-    strats = [
-        ("① 股票多空", "做多好股 + 做空差股，赚相对强弱", C["blue"], C["blue_paler"]),
-        ("② 全球宏观", "押注汇率、利率、大宗商品大趋势", C["blue_deep"], C["blue_paler"]),
-        ("③ 事件驱动", "赌并购、重组、破产等大事件", C["orange"], C["orange_pale"]),
-        ("④ 套利 & 量化", "抓定价偏差，机器高频交易", C["red"], C["red_pale"]),
-    ]
-    for t, s, cc, bg in strats:
-        box = [60, y, W - 60, y + 130]
-        card_shadow(img, box, 20, alpha=28, blur=10)
-        d.rounded_rectangle(box, radius=20, fill=C["white"])
-        d.rounded_rectangle([80, y + 20, 96, y + 110], radius=12, fill=cc)
-        d.text((W // 2, y + 42), t, font=font(F_BOLD, 34), fill=cc, anchor="mm")
-        d.text((W // 2, y + 92), s, font=font(F_LIGHT, 28), fill=C["gray_dark"], anchor="mm")
-        y += 150
-    y += 10
-    # 名人卡
-    box = [60, y, W - 60, y + 200]
-    card_shadow(img, box, 24)
-    d.rounded_rectangle(box, radius=24, fill=C["blue_deep"])
-    d.text((W // 2, y + 40), "三巨头", font=font(F_BOLD, 28), fill=(219, 234, 254, 235), anchor="mm")
-    f = font(F_LIGHT, 28)
-    d.text((W // 2, y + 92), "索罗斯 · 量子基金   达里奥 · 桥水   西蒙斯 · 文艺复兴",
-           font=f, fill=(255, 255, 255, 235), anchor="mm")
-    d.text((W // 2, y + 150), "1992 做空英镑，一战赚 10 亿美元", font=font(F_BOLD, 30), fill=C["orange"], anchor="mm")
-
-
-def content_5(img):
-    d = ImageDraw.Draw(img)
-    y = 400
-    # 风险列表
-    risks = [
-        ("高杠杆爆仓", "1998 LTCM 差点拖垮全球金融"),
-        ("流动性差", "钱投进去常要锁好几年"),
-        ("透明度低", "持仓不公开，看不清赌啥"),
-        ("门槛极高", "只对合格投资者开放"),
-    ]
-    for t, s in risks:
-        box = [60, y, W - 60, y + 110]
-        card_shadow(img, box, 18, alpha=26, blur=9)
-        d.rounded_rectangle(box, radius=18, fill=C["white"])
-        d.rounded_rectangle([60, y, 68, y + 110], radius=6, fill=C["red"])
-        d.text((120, y + 34), t, font=font(F_BOLD, 32), fill=C["red"])
-        d.text((120, y + 82), s, font=font(F_LIGHT, 27), fill=C["gray_dark"])
-        y += 128
-    y += 12
-    # 口诀卡
-    box = [60, y, W - 60, y + 320]
-    card_shadow(img, box, 24)
-    d.rounded_rectangle(box, radius=24, fill=C["blue"])
-    d.text((W // 2, y + 42), "速记口诀", font=font(F_BOLD, 30), fill=(219, 234, 254, 255), anchor="mm")
-    lines = [
-        "私募门槛高，策略十八般",
-        "做空加杠杆，牛熊都想赚",
-        "收费二加二，提成抽得欢",
-        "收益越诱人，风险越难缠",
-    ]
-    f = font(F_LIGHT, 34)
-    yy = y + 104
-    for ln in lines:
-        d.text((W // 2, yy), ln, font=f, fill=C["white"], anchor="mm")
-        yy += 52
-
-
-# ================= 主流程 =================
+# ================= 五张卡片对话内容 =================
 
 CARDS = [
-    (["对冲基金", "是什么？"], "一张图看懂神秘的「私募大佬」", content_1),
-    (["名字里的「对冲」", "是啥意思？"], "做多 + 做空，锁住方向风险", content_2),
-    (["对冲基金", "VS 公募基金"], "一张表看懂差别", content_3),
-    (["对冲基金", "都玩啥策略？"], "四大主流打法，逐个拆解", content_4),
-    (["高收益背后", "的风险"], "这些坑，一定要躲开", content_5),
+    (
+        ["对冲基金", "是什么？"],
+        "一张图看懂神秘的「私募大佬」",
+        [
+            ("left",  "师傅，最近总听人说「对冲基金」，这到底是啥呀？"),
+            ("right", "简单说，就是一群投资高手管的「私募基金」，不公开卖、门槛还超高。"),
+            ("left",  "那它跟普通基金有啥不一样呀？"),
+            ("right", "普通基金基本只能「做多」，靠上涨吃饭；对冲基金能做空、还能加杠杆，牛熊都想赚。"),
+            ("left",  "哦！那不就是「涨跌通吃」呗？"),
+            ("right", "对！一句话记住：涨跌通吃、能做空、能加杠杆的私募大佬。"),
+        ],
+    ),
+    (
+        ["名字里的「对冲」", "是啥意思？"],
+        "做多 + 做空，锁住方向风险",
+        [
+            ("left",  "师傅，那「对冲」这两个字，到底是啥意思呀？"),
+            ("right", "举个栗子：你怕冬天冷，就囤棉鞋；又怕冬天不冷，就囤凉鞋。"),
+            ("left",  "那不管天气咋变，总有一边好卖？"),
+            ("right", "聪明！这就是「对冲」——一边做多，一边做空，锁住方向风险。"),
+            ("left",  "落到股市里，具体咋玩呀？"),
+            ("right", "做多一只好股票，同时做空一只差股票，不管牛熊，赚的是「相对强弱」。"),
+        ],
+    ),
+    (
+        ["对冲基金", "VS 公募基金"],
+        "一张表看懂差别",
+        [
+            ("left",  "师傅，对冲基金和普通公募基金，到底差在哪呀？"),
+            ("right", "差得可多了，最直观的是门槛：公募 10 块钱就能买，对冲基金要 100 万起步！"),
+            ("left",  "100 万？这也太高了吧！"),
+            ("right", "还不止：公募基本不能做空，对冲基金能做空、能加杠杆。"),
+            ("left",  "收费也一样吗？"),
+            ("right", "不一样。对冲基金要「2% 管理费 + 20% 收益提成」，赚得多抽得多。"),
+        ],
+    ),
+    (
+        ["对冲基金", "都玩啥策略？"],
+        "四大主流打法，逐个拆解",
+        [
+            ("left",  "师傅，那这些基金平时都玩啥策略呀？"),
+            ("right", "四大打法：股票多空、全球宏观、事件驱动、量化套利。"),
+            ("left",  "听起来好高级，能挨个讲讲吗？"),
+            ("right", "股票多空=做多好股做空差股；全球宏观=押汇率利率；事件驱动=赌并购重组；量化=机器高频交易。"),
+            ("left",  "有没有啥厉害的大佬呀？"),
+            ("right", "索罗斯 1992 年做空英镑，一战就赚了 10 亿美元！"),
+        ],
+    ),
+    (
+        ["高收益背后", "的风险"],
+        "这些坑，一定要躲开",
+        [
+            ("left",  "师傅，收益这么猛，是不是稳赚不赔呀？"),
+            ("right", "恰恰相反，风险大得很！高杠杆会爆仓，1998 年 LTCM 差点拖垮全球金融。"),
+            ("left",  "还有别的坑吗？"),
+            ("right", "流动性差——钱投进去常要锁好几年；持仓不透明——看不清它赌啥。"),
+            ("left",  "那咋记呀？"),
+            ("right", "私募门槛高，策略十八般；做空加杠杆，牛熊都想赚；收益越诱人，风险越难缠。"),
+        ],
+    ),
 ]
 
 NAMES = ["1-是什么", "2-对冲含义", "3-VS公募", "4-常见策略", "5-风险口诀"]
@@ -388,8 +337,8 @@ NAMES = ["1-是什么", "2-对冲含义", "3-VS公募", "4-常见策略", "5-风
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     total = len(CARDS)
-    for i, (title_lines, sub_title, fn) in enumerate(CARDS, start=1):
-        img = make_card(i, total, title_lines, sub_title, fn)
+    for i, (title_lines, sub_title, dialogues) in enumerate(CARDS, start=1):
+        img = make_card(i, total, title_lines, sub_title, dialogues)
         name = f"对冲基金卡片{NAMES[i-1]}.png"
         path = os.path.join(OUT_DIR, name)
         img.save(path, "PNG")
