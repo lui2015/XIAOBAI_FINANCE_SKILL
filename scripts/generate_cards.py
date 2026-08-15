@@ -412,16 +412,19 @@ def draw_strategy_cards(img, y, items):
 def draw_risk_items(img, y, items):
     """风险清单：items = [(标题, 说明)]，红色系"""
     d = ImageDraw.Draw(img)
-    h = 74
-    gap = 12
+    h = 104   # 每项卡高（原 74 太挤，重叠）；padding 22+标题 32+间距 8+描述 25+padding 17 ≈ 104
+    gap = 14  # 项与项间距
     for i, (title, desc) in enumerate(items):
         yy = y + i * (h + gap)
         d.rounded_rectangle([MARGIN, yy, W - MARGIN, yy + h], radius=16, fill=C["red_pale"])
-        d.ellipse([MARGIN + 22, yy + h / 2 - 12, MARGIN + 46, yy + h / 2 + 12],
-                  fill=C["red"])
-        d.text((MARGIN + 34, yy + h / 2), "!", font=font(F_BOLD, 28), fill=C["white"], anchor="mm")
-        d.text((MARGIN + 66, yy + h / 2 - 12), title, font=font(F_BOLD, 32), fill=C["red"])
-        d.text((MARGIN + 66, yy + h / 2 + 16), desc, font=font(F_LIGHT, 24), fill=C["gray_dark"])
+        # 红色感叹号圆形：垂直居中于卡（cy = yy + h/2）
+        cy = yy + h / 2
+        d.ellipse([MARGIN + 20, cy - 18, MARGIN + 56, cy + 18], fill=C["red"])
+        d.text((MARGIN + 38, cy), "!", font=font(F_BOLD, 28), fill=C["white"], anchor="mm")
+        # 标题 baseline 在 yy+50（字形 y+18~+50）
+        d.text((MARGIN + 76, yy + 50), title, font=font(F_BOLD, 30), fill=C["red"])
+        # 描述 baseline 在 yy+84（字形 y+60~+84），与标题间距 34
+        d.text((MARGIN + 76, yy + 84), desc, font=font(F_LIGHT, 24), fill=C["gray_dark"])
     return (h * len(items) + gap * (len(items) - 1)) + 20
 
 
@@ -448,44 +451,74 @@ def draw_mnemonic_card(img, y, lines, title="速记口诀"):
 def draw_timeline(img, y, items):
     """要点时间线：items = [(序号, 标题, 说明)]"""
     d = ImageDraw.Draw(img)
-    h = 60
-    gap = 6
+    h = 74    # 每项卡高（原 60 太挤，88 太占空间）—顶pad 12 + 标题 24pt + 间距 6 + 描述 20pt + 底pad 12 ≈ 74
+    gap = 8
     for i, (num, title, desc) in enumerate(items):
         yy = y + i * (h + gap)
-        d.rounded_rectangle([MARGIN, yy, W - MARGIN, yy + h], radius=16, fill=C["white"])
-        cx = MARGIN + 36
+        d.rounded_rectangle([MARGIN, yy, W - MARGIN, yy + h], radius=14, fill=C["white"])
+        # 编号圆：左侧垂直居中
+        cx = MARGIN + 32
         cy = yy + h / 2
-        r = 20
+        r = 18
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=C["blue"])
-        d.text((cx, cy), str(num), font=font(F_BOLD, 26), fill=C["white"], anchor="mm")
-        d.text((MARGIN + 72, yy + 6), title, font=font(F_BOLD, 28), fill=C["blue_deep"])
-        d.text((MARGIN + 72, yy + 34), desc, font=font(F_LIGHT, 22), fill=C["gray_dark"])
+        d.text((cx, cy), str(num), font=font(F_BOLD, 24), fill=C["white"], anchor="mm")
+        # 标题 baseline 在 yy+34（24pt 字形 yy+10~+34）
+        d.text((MARGIN + 68, yy + 34), title, font=font(F_BOLD, 24), fill=C["blue_deep"])
+        # 描述 baseline 在 yy+62（20pt 字形 yy+44~+62），与标题间距 28
+        d.text((MARGIN + 68, yy + 62), desc, font=font(F_LIGHT, 20), fill=C["gray_dark"])
     return (h * len(items) + gap * (len(items) - 1)) + 16
 
 
 def draw_keywords(img, y, words):
-    """关键词标签云（流式换行）"""
-    d = ImageDraw.Draw(img)
-    fnt = font(F_BOLD, 26)
-    pad_x, pad_y = 18, 10
+    """关键词标签云（流式换排文字）
+    注意：PIL 12 + RGBA 画布上，rounded_rectangle 后立刻 d.text 会出现文字被擦掉的怪异 bug。
+    解决：先在临时图层画 box，再在另一临时图层画 text，最后 alpha_composite 到主图。
+    """
+    fnt = font(F_BOLD, 24)
+    pad_x, pad_y = 18, 8
     gap_x, gap_y = 12, 12
     cx, cy = MARGIN, y
     max_x = W - MARGIN
     line_h = fnt.size + pad_y * 2
+    text_height = 24
+    # 一次性算好所有 box 位置 + 占用的总高
+    positions = []
     for w_ in words:
-        wd = d.textlength(w_, font=fnt) + pad_x * 2
+        wd = d_textlength(fnt, w_) + pad_x * 2
         if cx + wd > max_x:
             cx = MARGIN
             cy += line_h + gap_y
-        colors = [C["blue"], C["orange"], C["red"], C["green"]]
-        color = colors[words.index(w_) % 4]
-        d.rounded_rectangle([cx, cy, cx + wd, cy + line_h], radius=line_h // 2,
-                            fill=(color[0], color[1], color[2], 26),
-                            outline=(color[0], color[1], color[2], 120), width=2)
-        d.text((cx + pad_x, cy + pad_y), w_, font=fnt, fill=color)
+        positions.append((cx, cy, wd, w_))
         cx += wd + gap_x
-    total_h = (cy - y) + line_h
-    return total_h + 16
+    total_h = (cy - y) + line_h + 16
+    # 临时图层：画所有 box
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    colors = [C["blue"], C["orange"], C["red"], C["green"]]
+    for i, (bx, by, bwd, w_) in enumerate(positions):
+        color = colors[i % 4]
+        d.rounded_rectangle([bx, by, bx + bwd, by + line_h],
+                            radius=line_h // 2,
+                            fill=(color[0], color[1], color[2], 30),
+                            outline=(color[0], color[1], color[2], 130), width=2)
+    img.alpha_composite(layer)
+    # 临时图层：画所有文字（在 box 之上）
+    layer2 = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer2)
+    for i, (bx, by, bwd, w_) in enumerate(positions):
+        color = colors[i % 4]
+        text_y = by + (line_h - text_height) / 2
+        d.text((bx + pad_x, text_y), w_, font=fnt,
+               fill=(color[0], color[1], color[2], 255))
+    img.alpha_composite(layer2)
+    return total_h
+
+
+def d_textlength(fnt, text):
+    """小工具：在主图坐标环境内也能算 textlength"""
+    from PIL import ImageDraw
+    tmp = Image.new("RGB", (10, 10))
+    return ImageDraw.Draw(tmp).textlength(text, font=fnt)
 
 
 # ================= 块分发 =================
