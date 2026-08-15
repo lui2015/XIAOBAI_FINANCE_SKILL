@@ -153,6 +153,8 @@ python3 scripts/generate_cards.py [输出目录]
 11. **❌ 卡片图标题不要逐字迭代**。`CARDS` 中 `title_lines` 必须是 `list[str]`，main 循环用 `for i, (title_lines, sub_title, dialogues)` 解包（**不要**写成 `((title, sub), sub_title, fn)`，否则会被当成两元素元组逐字拆开）。
 12. **❌ 卡片图胶囊标签不要用半透明白底白字**。对比度太低看不清。改用深蓝半透明底 `rgba(30,58,138,180)` + 全白字。
 13. **❌ 卡片图内容不要超过 6 轮对话**。可用内容区约 950px，每轮（头像 104 + 名字 26 + 间距 18）≈ 148px，超出会被 footer 覆盖。文字控制在 1~2 行内，让气泡高度 ≤ 130px。
+14. **❌ 风险清单/时间线文字重叠**。`draw_risk_items` 单卡高度要 ≥104px、`draw_timeline` 高度 ≥74px，标题与描述两行基线间距 ≥28px。卡太矮或行距太小会导致标题/描述上下重叠（用户已反馈过）。
+15. **❌ PIL 12 在 RGBA 画布上 `d.text` 文字消失**。在 `Image.new("RGBA")` 画布上先 `d.rounded_rectangle(fill=(r,g,b,alpha))` 半透明填充、紧接着同层 `d.text` 时，文字会神秘消失。解法：把 box 画到 `layer1`、文字画到 `layer2`，先 `img.alpha_composite(layer1)` 再 `alpha_composite(layer2)`（见 `draw_keywords` 实现）。
 
 ## Verification
 
