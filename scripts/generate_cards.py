@@ -108,6 +108,18 @@ def card_shadow(base, box, radius, alpha=38, blur=14):
     base.alpha_composite(layer)
 
 
+def dot_pattern(img, x0, y0, x1, y1, color=(255, 255, 255), alpha=16, spacing=18, r=2):
+    """半调网点纹理（漫画印刷感），叠加在指定矩形区域"""
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for yy in range(y0, y1, spacing):
+        off = (yy // spacing % 2) * (spacing // 2)
+        for xx in range(x0 + off, x1, spacing):
+            d.ellipse([xx - r, yy - r, xx + r, yy + r],
+                      fill=(color[0], color[1], color[2], alpha))
+    img.alpha_composite(layer)
+
+
 def capsule(d, cx, cy, text, fnt, fg, bg, pad_x=28, pad_y=14):
     w = d.textlength(text, font=fnt) + pad_x * 2
     h = fnt.size + pad_y * 2
@@ -138,6 +150,7 @@ def draw_header(img, title_lines, subtitle, page, total):
     d = ImageDraw.Draw(img)
     for (cx, cy, r, a) in [(1100, 60, 110, 22), (-20, 28, 90, 18), (1100, 270, 120, 18)]:
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 255, 255, a))
+    dot_pattern(img, 0, 0, W, hh, alpha=14, spacing=18, r=2)
     capsule(d, W // 2, 66, "小白学财经 · 财经科普", font(F_BOLD, 26),
             (255, 255, 255, 255), (30, 58, 138, 180))
     f_title = font(F_BOLD, 58)
@@ -179,8 +192,22 @@ BUB_FONT = 30          # 气泡字号
 BUB_MAX_W = W - 60 - (AV_R * 2 + GAP) - 60 - BUB_PAD_X * 2   # 气泡文字最大宽度
 
 
-def draw_dialogue(img, who, y, text):
-    """画一轮对话气泡，返回占用高度"""
+def draw_sfx(img, cx, cy, text, color, size=44, angle=-8):
+    """漫画拟声词效果字：彩色大字 + 白描边 + 斜置（破框感）"""
+    f = font(F_BOLD, size)
+    tw = int(f.getlength(text))
+    pad = 30
+    tmp = Image.new("RGBA", (tw + pad * 2, size + 64), (0, 0, 0, 0))
+    td = ImageDraw.Draw(tmp)
+    td.text((pad, 24), text, font=f, fill=color,
+            stroke_width=6, stroke_fill=(255, 255, 255, 255))
+    if angle:
+        tmp = tmp.rotate(angle, expand=True, resample=Image.BICUBIC)
+    img.alpha_composite(tmp, (int(cx - tmp.width / 2), int(cy - tmp.height / 2)))
+
+
+def draw_dialogue(img, who, y, text, sfx=None):
+    """画一轮漫画对话气泡（粗描边 + 尖尾巴），返回占用高度"""
     d = ImageDraw.Draw(img)
     fnt = font(F_BODY, BUB_FONT)
 
@@ -194,7 +221,7 @@ def draw_dialogue(img, who, y, text):
         bx2 = W - 60
         bub_bg = C["white"]
         bub_fg = C["text"]
-        border = (219, 234, 254, 255)
+        border = (31, 41, 55, 255)          # 黑描边（漫画线稿感）
         tail = "left"
     else:
         avatar = AVATAR_TS
@@ -204,9 +231,9 @@ def draw_dialogue(img, who, y, text):
         ax = W - 60 - AV_R
         bx = 60
         bx2 = W - 60 - AV_R * 2 - GAP
-        bub_bg = C["blue"]
-        bub_fg = C["white"]
-        border = None
+        bub_bg = C["blue_paler"]            # 淡蓝底（漫画浅底深字）
+        bub_fg = C["text"]
+        border = C["blue"] + (255,)         # 亮蓝描边
         tail = "right"
 
     lines = wrap(text, fnt, BUB_MAX_W, d)
@@ -218,17 +245,18 @@ def draw_dialogue(img, who, y, text):
     bubble_top = y + (block_h - bubble_h) / 2
     bubble_cy = bubble_top + bubble_h / 2
 
-    card_shadow(img, [bx, bubble_top, bx2, bubble_top + bubble_h], 22, alpha=30, blur=12)
+    card_shadow(img, [bx, bubble_top, bx2, bubble_top + bubble_h], 20, alpha=22, blur=10)
     d.rounded_rectangle([bx, bubble_top, bx2, bubble_top + bubble_h],
-                        radius=22, fill=bub_bg, outline=border, width=3)
+                        radius=22, fill=bub_bg, outline=border, width=4)
     ty = bubble_cy
     if tail == "left":
-        d.polygon([(bx, ty - 14), (bx, ty + 14), (bx - 14, ty)], fill=bub_bg)
-        if border:
-            d.line([(bx, ty - 14), (bx - 14, ty)], fill=border, width=3)
-            d.line([(bx - 14, ty), (bx, ty + 14)], fill=border, width=3)
+        d.polygon([(bx, ty - 16), (bx, ty + 16), (bx - 18, ty)], fill=bub_bg)
+        d.line([(bx, ty - 16), (bx - 18, ty)], fill=border, width=4)
+        d.line([(bx - 18, ty), (bx, ty + 16)], fill=border, width=4)
     else:
-        d.polygon([(bx2, ty - 14), (bx2, ty + 14), (bx2 + 14, ty)], fill=bub_bg)
+        d.polygon([(bx2, ty - 16), (bx2, ty + 16), (bx2 + 18, ty)], fill=bub_bg)
+        d.line([(bx2, ty - 16), (bx2 + 18, ty)], fill=border, width=4)
+        d.line([(bx2 + 18, ty), (bx2, ty + 16)], fill=border, width=4)
 
     ty2 = bubble_top + BUB_PAD_Y
     for ln in lines:
@@ -239,6 +267,10 @@ def draw_dialogue(img, who, y, text):
     paste_circle(img, avatar, ax, cy, AV_R, ring=ring)
     f_name = font(F_BOLD, 24)
     d.text((ax, y + AV_R * 2 + 10), name, font=f_name, fill=name_color, anchor="ma")
+
+    if sfx:
+        s_text, s_color = sfx
+        draw_sfx(img, (bx + bx2) / 2, bubble_top, s_text, s_color)
 
     return block_h + 18
 
@@ -527,7 +559,7 @@ def draw_block(img, y, block):
     """根据 block 类型渲染，返回占用高度"""
     kind = block[0]
     if kind == "dia":
-        return draw_dialogue(img, block[1], y, block[2])
+        return draw_dialogue(img, block[1], y, block[2], block[3] if len(block) > 3 else None)
     if kind == "def":
         return draw_definition_card(img, y, block[1], block[2], block[3] if len(block) > 3 else None)
     if kind == "hero":
@@ -575,7 +607,7 @@ CARDS = [
         ["对冲基金", "是什么？"],
         "一张图看懂神秘的「私募大佬」",
         [
-            ("dia", "left", "师傅，「对冲基金」到底是啥呀？"),
+            ("dia", "left", "师傅，「对冲基金」到底是啥呀？", ("啥？！", C["orange"])),
             ("dia", "right", "一群投资高手管的「私募基金」，不公开卖、门槛超高。"),
             ("def", "核心一句话", "涨跌通吃 · 能做空 · 能加杠杆的「私募大佬」", C["blue"]),
             ("tags", [("涨跌通吃", "牛熊都想赚", C["red"]),
@@ -589,12 +621,12 @@ CARDS = [
         ["名字里的「对冲」", "是啥意思？"],
         "做多 + 做空，锁住方向风险",
         [
-            ("dia", "left", "师傅，「对冲」两个字是啥意思呀？"),
+            ("dia", "left", "师傅，「对冲」两个字是啥意思呀？", ("啥？！", C["orange"])),
             ("formula", ["做多  +  做空", "=  锁住方向风险"]),
             ("two_col", ("囤棉鞋", "怕冬天冷", "= 做多防跌"),
                         ("囤凉鞋", "怕冬天不冷", "= 做空防涨")),
             ("dia", "right", "股市版：做多好股 + 做空差股，赚的是「相对强弱」。"),
-            ("dia", "left", "哦！不管牛熊，赚确定性的钱！"),
+            ("dia", "left", "哦！不管牛熊，赚确定性的钱！", ("原来如此！", C["red"])),
         ],
     ),
     # 卡3：VS 公募
@@ -602,7 +634,7 @@ CARDS = [
         ["对冲基金", "VS 公募基金"],
         "一张表看懂差别",
         [
-            ("dia", "left", "师傅，对冲基金和公募基金差在哪呀？"),
+            ("dia", "left", "师傅，对冲基金和公募基金差在哪呀？", ("嗯？", C["orange"])),
             ("table",
              ["对比维度", "公募基金", "对冲基金"],
              [
@@ -621,14 +653,14 @@ CARDS = [
         ["对冲基金", "都玩啥策略？"],
         "四大主流打法，逐个拆解",
         [
-            ("dia", "left", "师傅，这些基金平时都玩啥策略呀？"),
+            ("dia", "left", "师傅，这些基金平时都玩啥策略呀？", ("好奇！", C["orange"])),
             ("strategy", [
                 ("股票多空", "做多好股 + 做空差股，赚相对强弱", C["blue"]),
                 ("全球宏观", "押注汇率、利率等宏观变量", C["orange"]),
                 ("事件驱动", "赌并购、重组等事件套利", C["red"]),
                 ("量化套利", "机器高频交易，赚微小价差", C["green"]),
             ]),
-            ("dia", "right", "索罗斯 1992 年做空英镑，一战赚了 10 亿美元！"),
+            ("dia", "right", "索罗斯 1992 年做空英镑，一战赚了 10 亿美元！", ("厉害！", C["red"])),
         ],
     ),
     # 卡5：风险口诀
@@ -636,7 +668,7 @@ CARDS = [
         ["高收益背后", "的风险"],
         "这些坑，一定要躲开",
         [
-            ("dia", "left", "师傅，收益这么猛，风险大不大？"),
+            ("dia", "left", "师傅，收益这么猛，风险大不大？", ("怕怕", C["red"])),
             ("risk", [
                 ("高杠杆易爆仓", "1998 年 LTCM 差点拖垮全球金融"),
                 ("流动性差", "钱投进去常要锁好几年"),
