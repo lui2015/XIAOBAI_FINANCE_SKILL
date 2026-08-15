@@ -39,6 +39,7 @@ agent_created: true
 - 一个独立的 HTML 文件，命名规则：`<概念名>漫画.html`（如 `量比漫画.html`）
 - 放在当前工作目录下
 - 通过 `present_files` 工具向用户展示，并预览在浏览器面板
+- **可选**：当用户明确要"发抖音/小红书/视频号"或提到"图集 / 卡片 / 长图"时，同时生成 5 张 1080×1440 竖版 PNG 卡片图（见 Step 6）
 
 ## Steps
 
@@ -78,6 +79,46 @@ agent_created: true
 - 把最终 HTML 用 `Write` 工具写入当前工作目录，文件名 `<概念名>漫画.html`
 - 调用 `present_files` 展示
 
+### 6. 生成抖音/平台卡片图（可选，需要 Pillow）
+**触发条件**：用户说"发抖音 / 小红书 / 视频号 / 公众号"、或"再输出一组图 / 卡片 / 长图 / 图集"。
+
+**实现**：调用 `scripts/generate_cards.py`，并把对应概念的内容数据填进脚本顶部的 `CARDS` 列表（每张卡片 = `[title_lines, subtitle, content_fn]`）。
+
+**规格**：
+- 尺寸 1080×1440（3:4 竖版，兼容抖音图文、小红书图文、视频号）
+- 背景：浅蓝白渐变
+- 顶部蓝色渐变 header（h=360），含胶囊标签 + 大标题 + 副标题 + 页码
+- 内容区：圆角白卡 + 柔和阴影 + 沿用 skill 蓝紫主色调（橙黄/红绿点缀）
+- 角色头像：128px 圆图，第 1 张放师傅+小白介绍，其它张点缀
+- 5 张图与漫画 5 章节一一对应（第 1 章=卡片 1，第 2 章=卡片 2 ...）
+- 文件名规则：`<概念名>卡片<N>-<章节名>.png`
+- 底部固定 footer："小白学财经 · <概念名>篇" + 页码 + 免责声明
+
+**依赖**：
+- Pillow 12+（macOS 需 `pip install Pillow` 到 venv）
+- 字体 `/System/Library/Fonts/STHeiti Medium.ttc` (标题) + `/System/Library/Fonts/STHeiti Light.ttc` (正文) + `/System/Library/Fonts/Hiragino Sans GB.ttc` (备用)
+- 头像：`assets/tangseng.png` + `assets/zhubajie.png`（已与漫画同步）
+
+**运行**：
+```bash
+python3 scripts/generate_cards.py [输出目录]
+# 例：python3 scripts/generate_cards.py ./cards
+```
+
+**输出示例**（针对"对冲基金"）：
+```
+对冲基金卡片1-是什么.png       （定义 + 类比）
+对冲基金卡片2-对冲含义.png     （公式 + 例子）
+对冲基金卡片3-VS公募.png       （对比表格）
+对冲基金卡片4-常见策略.png     （4 个策略卡片 + 三巨头）
+对冲基金卡片5-风险口诀.png     （风险列表 + 速记口诀）
+```
+
+**核心约定**：
+- 改主题概念时，必须同时改 `CARDS` 的 5 行内容数据 + 底部 footer 品牌名
+- 卡片主色调保持蓝紫系（#1e3a8a→#2563eb→#3b82f6），与漫画网页版保持系列感
+- 标题正中央两行横排，副标题小一号，胶囊标签"All 同款"
+
 ## Pitfalls
 
 1. **❌ 师傅和小白头像都不能复制**。必须分别用 `<use href="#tang-seng"/>` 和 `<use href="#zhu-bajie"/>` 引用。手写副本会导致头像上下不一致（用户已经反馈过这个问题）。如需更换形象，改 `<defs>` 里的 `<image href="data:...">` 即可，所有引用位自动同步。
@@ -88,6 +129,8 @@ agent_created: true
 6. **✅ 章节标题格式**：`<div class="section-number">1</div>` + `<div class="section-title">章节名</div>`，用阿拉伯数字。
 7. **✅ 字体大小自适应**：移动端 CSS 已写好 `<768px` 媒体查询，不用额外处理。
 8. **✅ emoji 用法**：漫画中 emoji 可以大胆用（🐷🍚🔥📊），但 SVG 角色头像里不要塞 emoji。
+9. **❌ 卡片图标题不要逐字迭代**。`CARDS` 中 `title_lines` 必须是 `list[str]`，main 循环用 `for i, (title_lines, sub_title, fn)` 解包（**不要**写成 `((title, sub), sub_title, fn)`，否则会被当成两元素元组逐字拆开）。
+10. **❌ 卡片图胶囊标签不要用半透明白底白字**。对比度太低看不清。改用深蓝半透明底 `rgba(30,58,138,180)` + 全白字。
 
 ## Verification
 
@@ -104,3 +147,5 @@ agent_created: true
 - **模板**：`templates/finance_comic_template.html` —— 完整的 HTML 骨架，直接复制后改内容
 - **对话风格指南**：`references/dialogue_style.md` —— 小白/师傅的语料示例
 - **概念清单**：`references/concept_examples.md` —— 常见财经概念的标准结构示范
+- **卡片图生成脚本**：`scripts/generate_cards.py` —— 五张竖版 PNG 卡片图生成器（抖音/小红书友好）
+- **头像资源**：`assets/tangseng.png` 与 `assets/zhubajie.png` —— 卡片图里使用的圆图头像
